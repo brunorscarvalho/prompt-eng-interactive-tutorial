@@ -22,6 +22,24 @@ Note: This tutorial uses our smallest, fastest, and cheapest model, Claude 3 Hai
 
 When you are ready to begin, go to `01_Basic Prompt Structure` to proceed.
 
+## Plugin System
+
+This repository now includes a powerful plugin system that allows you to extend functionality by installing plugins from various marketplaces.
+
+**Quick Start:**
+```bash
+# Add a marketplace
+./plugin marketplace add coreyhaines31/marketingskills
+
+# Install marketing skills
+./plugin install marketing-skills
+
+# List installed plugins
+./plugin list
+```
+
+See [PLUGIN_SYSTEM.md](PLUGIN_SYSTEM.md) for complete documentation.
+
 ## Table of Contents
 
 Each chapter consists of a lesson and a set of exercises.
