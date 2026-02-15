@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""
+Plugin CLI for Prompt Engineering Interactive Tutorial
+Provides /plugin commands for managing marketplaces and plugins.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+# Add plugins directory to path
+sys.path.insert(0, str(Path(__file__).parent / 'plugins'))
+
+from plugin_manager import PluginManager
+
+
+def print_result(result):
+    """Print a result dictionary with appropriate formatting."""
+    status = result.get('status', 'unknown')
+    message = result.get('message', 'No message')
+
+    if status == 'success':
+        print(f"✓ {message}")
+    elif status == 'warning':
+        print(f"⚠ {message}")
+    elif status == 'error':
+        print(f"✗ {message}")
+        sys.exit(1)
+    else:
+        print(message)
+
+
+def marketplace_add(args, manager):
+    """Add a marketplace."""
+    result = manager.add_marketplace(args.repo)
+    print_result(result)
+
+
+def marketplace_list(args, manager):
+    """List all marketplaces."""
+    marketplaces = manager.list_marketplaces()
+    if not marketplaces:
+        print("No marketplaces configured.")
+        return
+
+    print("\nConfigured marketplaces:")
+    for market in marketplaces:
+        print(f"  • {market['id']}")
+        print(f"    URL: {market['url']}")
+        print(f"    Added: {market['added_at']}")
+        print()
+
+
+def marketplace_remove(args, manager):
+    """Remove a marketplace."""
+    result = manager.remove_marketplace(args.marketplace_id)
+    print_result(result)
+
+
+def install(args, manager):
+    """Install a plugin."""
+    result = manager.install_plugin(args.plugin_name, args.marketplace)
+    print_result(result)
+    if result['status'] == 'success':
+        print(f"  Plugin path: {result['path']}")
+
+
+def list_installed(args, manager):
+    """List installed plugins."""
+    plugins = manager.list_installed()
+    if not plugins:
+        print("No plugins installed.")
+        return
+
+    print("\nInstalled plugins:")
+    for plugin in plugins:
+        print(f"  • {plugin['name']}")
+        print(f"    Marketplace: {plugin['marketplace']}")
+        print(f"    Installed: {plugin['installed_at']}")
+        print(f"    Path: {plugin['path']}")
+        print()
+
+
+def uninstall(args, manager):
+    """Uninstall a plugin."""
+    result = manager.uninstall_plugin(args.plugin_name)
+    print_result(result)
+
+
+def main():
+    """Main CLI entry point."""
+    parser = argparse.ArgumentParser(
+        description='Plugin manager for Prompt Engineering Interactive Tutorial',
+        prog='plugin'
+    )
+    subparsers = parser.add_subparsers(dest='command', help='Available commands')
+
+    # Marketplace commands
+    marketplace_parser = subparsers.add_parser('marketplace', help='Manage marketplaces')
+    marketplace_subparsers = marketplace_parser.add_subparsers(
+        dest='marketplace_command',
+        help='Marketplace operations'
+    )
+
+    # marketplace add
+    add_parser = marketplace_subparsers.add_parser('add', help='Add a marketplace')
+    add_parser.add_argument('repo', help='Repository (owner/repo or URL)')
+
+    # marketplace list
+    marketplace_subparsers.add_parser('list', help='List all marketplaces')
+
+    # marketplace remove
+    remove_parser = marketplace_subparsers.add_parser('remove', help='Remove a marketplace')
+    remove_parser.add_argument('marketplace_id', help='Marketplace ID (owner/repo)')
+
+    # Install command
+    install_parser = subparsers.add_parser('install', help='Install a plugin')
+    install_parser.add_argument('plugin_name', help='Name of the plugin to install')
+    install_parser.add_argument(
+        '-m', '--marketplace',
+        help='Specific marketplace to install from'
+    )
+
+    # List command
+    subparsers.add_parser('list', help='List installed plugins')
+
+    # Uninstall command
+    uninstall_parser = subparsers.add_parser('uninstall', help='Uninstall a plugin')
+    uninstall_parser.add_argument('plugin_name', help='Name of the plugin to uninstall')
+
+    args = parser.parse_args()
+
+    if not args.command:
+        parser.print_help()
+        sys.exit(1)
+
+    # Initialize plugin manager
+    manager = PluginManager()
+
+    # Route to appropriate handler
+    if args.command == 'marketplace':
+        if args.marketplace_command == 'add':
+            marketplace_add(args, manager)
+        elif args.marketplace_command == 'list':
+            marketplace_list(args, manager)
+        elif args.marketplace_command == 'remove':
+            marketplace_remove(args, manager)
+        else:
+            marketplace_parser.print_help()
+    elif args.command == 'install':
+        install(args, manager)
+    elif args.command == 'list':
+        list_installed(args, manager)
+    elif args.command == 'uninstall':
+        uninstall(args, manager)
+    else:
+        parser.print_help()
+
+
+if __name__ == '__main__':
+    main()
